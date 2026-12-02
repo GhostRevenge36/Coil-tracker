@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BAC Coil Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #007bff;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 15px;
+            padding-bottom: 80px;
+        }
+
+        h1, h2, h3 { margin-top: 0; }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .card {
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        .stat-box {
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: #000;
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+        }
+
+        button:active { opacity: 0.7; }
+        .btn-primary { background-color: var(--primary-color); width: 100%; margin-bottom: 10px; font-size: 18px; padding: 15px; }
+        .btn-success { background-color: var(--success-color); width: 100%; }
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-small { padding: 8px 12px; font-size: 14px; }
+
+        /* Modal / Coil Detail Screen */
+        #coilModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--bg-color);
+            z-index: 1000;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .status-toggle {
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            border: 2px solid transparent;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .status-toggle.active {
+            background-color: rgba(40, 167, 69, 0.2);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .leak-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .leak-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .leak-val {
+            font-size: 20px;
+            font-weight: bold;
+            width: 30px;
+            text-align: center;
+        }
+
+        .coil-list-item {
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        /* Scanner Modal */
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; }
+    </style>
+    <!-- Include QR Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+
+    <div class="header">
+        <h1>BAC Coil Tracker</h1>
+        <div id="currentDate" style="color: var(--text-muted);"></div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboardView">
+        <button class="btn-primary" onclick="startScanner()">📷 Scan QR Code</button>
+        
+        <div class="card">
+            <h3>Manual Entry / Web Version</h3>
+            <div class="input-group">
+                <input type="text" id="woInput" placeholder="WO # (e.g. 260530)">
+                <input type="text" id="isInput" placeholder="IS # (e.g. 01012)">
+            </div>
+            <button class="btn-success" onclick="submitManualEntry()">Search / Add Coil</button>
+        </div>
+
+        <div class="card">
+            <h2>Status Totals Today</h2>
+            <div class="grid-3">
+                <div class="stat-box"><div class="stat-value" id="totTested">0</div><div class="stat-label">Tested</div></div>
+                <div class="stat-box"><div class="stat-value" id="totBrazed">0</div><div class="stat-label">Brazed</div></div>
+                <div class="stat-box"><div class="stat-value" id="totExpanded">0</div><div class="stat-label">Expanded</div></div>
+                <div class="stat-box"><div class="stat-value" id="totCrated">0</div><div class="stat-label">Crated</div></div>
+                <div class="stat-box"><div class="stat-value" id="totAssembled">0</div><div class="stat-label">Assembled</div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Daily Leak Totals</h2>
+            <div class="grid-2">
+                <div class="stat-box"><div class="stat-value" id="totHeader">0</div><div class="stat-label">Header</div></div>
+                <div class="stat-box"><div class="stat-value" id="totConnection">0</div><div class="stat-label">Connection</div></div>
+                <div class="stat-box"><div class="stat-value" id="totTube">0</div><div class="stat-label">Tube</div></div>
+                <div class="stat-box"><div class="stat-value" id="totLeg">0</div><div class="stat-label">Leg</div></div>
+                
+                <div class="stat-box" style="grid-column: span 2;">
+                    <div class="stat-value" id="totReturn">0</div>
+                    <div class="stat-label">Return / Jumper</div>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 15px; font-size: 20px;">
+                Grand Total Leaks: <strong id="totGrandLeaks" style="color: var(--danger-color); font-size: 28px;">0</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Today's Scanned Coils</h2>
+            <div id="coilList">
+                <!-- Coils will populate here -->
+            </div>
+        </div>
+
+        <!-- Manual Reset Button -->
+        <button class="btn-danger btn-small" onclick="clearTodayData()" style="width: 100%; margin-top: 10px;">Clear Today's Data</button>
+    </div>
+
+    <!-- Coil Detail View (Hidden by default) -->
+    <div id="coilModal">
+        <button class="btn-danger btn-small" onclick="closeCoilView()" style="margin-bottom: 20px;">← Back to Dashboard</button>
+        
+        <h2 id="modalTitle" style="font-size: 28px; color: var(--primary-color); margin-bottom: 5px;">Coil Details</h2>
+        
+        <div class="card">
+            <h3>Production Status</h3>
+            <div class="status-grid">
+                <div class="status-toggle" id="status-tested" onclick="toggleStatus('tested')">Tested</div>
+                <div class="status-toggle" id="status-brazed" onclick="toggleStatus('brazed')">Brazed</div>
+                <div class="status-toggle" id="status-expanded" onclick="toggleStatus('expanded')">Expanded</div>
+                <div class="status-toggle" id="status-crated" onclick="toggleStatus('crated')">Crated</div>
+                <div class="status-toggle" id="status-assembled" onclick="toggleStatus('assembled')" style="grid-column: span 2;">Assembled</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Leak Count for this Coil</h3>
+            
+            <div class="leak-row">
+                <div>Header</div>
+                <div class="leak-controls">
+                    <button class="btn-danger btn-small" onclick="updateLeak('header', -1)">-</button>
+                    <div class="leak-val" id="leak-header">0</div>
+                    <button class="btn-success btn-small" onclick="updateLeak('header', 1)">+</button>
+                </div>
+            </div>
+
+            <div class="leak-row">
+                <div>Connection</div>
+                <div class="leak-controls">
+                    <button class="btn-danger btn-small" onclick="updateLeak('connection', -1)">-</button>
+                    <div class="leak-val" id="leak-connection">0</div>
+                    <button class="btn-success btn-small" onclick="updateLeak('connection', 1)">+</button>
+                </div>
+            </div>
+
+            <div class="leak-row">
+                <div>Tube</div>
+                <div class="leak-controls">
+                    <button class="btn-danger btn-small" onclick="updateLeak('tube', -1)">-</button>
+                    <div class="leak-val" id="leak-tube">0</div>
+                    <button class="btn-success btn-small" onclick="updateLeak('tube', 1)">+</button>
+                </div>
+            </div>
+
+            <div class="leak-row">
+                <div>Leg</div>
+                <div class="leak-controls">
+                    <button class="btn-danger btn-small" onclick="updateLeak('leg', -1)">-</button>
+                    <div class="leak-val" id="leak-leg">0</div>
+                    <button class="btn-success btn-small" onclick="updateLeak('leg', 1)">+</button>
+                </div>
+            </div>
+
+            <div class="leak-row">
+                <div>Return/Jumper</div>
+                <div class="leak-controls">
+                    <button class="btn-danger btn-small" onclick="updateLeak('return', -1)">-</button>
+                    <div class="leak-val" id="leak-return">0</div>
+                    <button class="btn-success btn-small" onclick="updateLeak('return', 1)">+</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="saveCoilData()" style="margin-top: 20px;">Save & Close</button>
+        
+        <!-- NEW DELETE BUTTON -->
+        <button class="btn-danger" onclick="deleteCoil()" style="width: 100%; margin-top: 10px; padding: 15px; font-size: 16px;">Delete Coil</button>
+    </div>
+
+    <!-- Scanner Overlay -->
+    <div id="scannerModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 2000; padding: 20px; text-align: center;">
+        <h2>Scan Coil Sticker</h2>
+        <div id="reader"></div>
+        <button class="btn-danger" style="margin-top: 20px; width: 100%;" onclick="stopScanner()">Cancel</button>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let currentCoils = [];
+        let currentEditingCoilId = null;
+        let html5QrCode = null;
+
+        let tempCoil = {
+            id: "", wo: "", is: "", date: "",
+            status: { tested: false, brazed: false, expanded: false, crated: false, assembled: false },
+            leaks: { header: 0, connection: 0, tube: 0, leg: 0, return: 0 }
+        };
+
+        // --- Initialization ---
+        function init() {
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const saved = localStorage.getItem('bac_coils');
+            if (saved) { currentCoils = JSON.parse(saved); }
+            renderDashboard();
+        }
+
+        // --- Dashboard Rendering ---
+        function renderDashboard() {
+            const today = new Date().toLocaleDateString();
+            let todayCoils = currentCoils.filter(c => c.date === today);
+
+            let totals = { tested: 0, brazed: 0, expanded: 0, crated: 0, assembled: 0, header: 0, connection: 0, tube: 0, leg: 0, return: 0, grandLeaks: 0 };
+
+            todayCoils.forEach(coil => {
+                if (coil.status.tested) totals.tested++;
+                if (coil.status.brazed) totals.brazed++;
+                if (coil.status.expanded) totals.expanded++;
+                if (coil.status.crated) totals.crated++;
+                if (coil.status.assembled) totals.assembled++;
+                totals.header += coil.leaks.header;
+                totals.connection += coil.leaks.connection;
+                totals.tube += coil.leaks.tube;
+                totals.leg += coil.leaks.leg;
+                totals.return += coil.leaks.return;
+            });
+
+            totals.grandLeaks = totals.header + totals.connection + totals.tube + totals.leg + totals.return;
+
+            document.getElementById('totTested').innerText = totals.tested;
+            document.getElementById('totBrazed').innerText = totals.brazed;
+            document.getElementById('totExpanded').innerText = totals.expanded;
+            document.getElementById('totCrated').innerText = totals.crated;
+            document.getElementById('totAssembled').innerText = totals.assembled;
+            document.getElementById('totHeader').innerText = totals.header;
+            document.getElementById('totConnection').innerText = totals.connection;
+            document.getElementById('totTube').innerText = totals.tube;
+            document.getElementById('totLeg').innerText = totals.leg;
+            document.getElementById('totReturn').innerText = totals.return;
+            document.getElementById('totGrandLeaks').innerText = totals.grandLeaks;
+
+            const listEl = document.getElementById('coilList');
+            listEl.innerHTML = '';
+            if (todayCoils.length === 0) {
+                listEl.innerHTML = '<div style="color: var(--text-muted); text-align: center;">No coils scanned today.</div>';
+            } else {
+                todayCoils.slice().reverse().forEach(coil => {
+                    let leakTotal = coil.leaks.header + coil.leaks.connection + coil.leaks.tube + coil.leaks.leg + coil.leaks.return;
+                    let statusStr = Object.keys(coil.status).filter(k => coil.status[k]).join(', ').toUpperCase();
+                    
+                    let div = document.createElement('div');
+                    div.className = 'coil-list-item';
+                    div.innerHTML = `
+                        <div>
+                            <strong>WO: ${coil.wo}</strong> | IS: ${coil.is}<br>
+                            <span style="font-size: 12px; color: var(--text-muted);">${statusStr || 'No status set'}</span>
+                        </div>
+                        <div style="text-align: right; color: ${leakTotal > 0 ? 'var(--danger-color)' : 'var(--success-color)'};">
+                            <strong>${leakTotal} Leaks</strong>
+                        </div>
+                    `;
+                    div.onclick = () => openCoilView(coil.id, coil.wo, coil.is, coil.date);
+                    listEl.appendChild(div);
+                });
+            }
+        }
+
+        function submitManualEntry() {
+            let wo = document.getElementById('woInput').value.trim().toUpperCase();
+            let is = document.getElementById('isInput').value.trim().toUpperCase();
+            if (!wo) { alert("Please enter a WO number."); return; }
+            let combinedId = `WO:${wo}-IS:${is}`;
+            document.getElementById('woInput').value = '';
+            document.getElementById('isInput').value = '';
+            openCoilView(combinedId, wo, is);
+        }
+
+        function openCoilView(id, newWo, newIs, existingDate) {
+            currentEditingCoilId = id;
+            const today = existingDate || new Date().toLocaleDateString();
+            const existingCoil = currentCoils.find(c => c.id === id && c.date === today);
+
+            if (existingCoil) {
+                tempCoil = JSON.parse(JSON.stringify(existingCoil)); 
+            } else {
+                tempCoil = {
+                    id: id,
+                    wo: newWo || id.split('-')[0].replace('WO:', ''),
+                    is: newIs || id.split('-')[1].replace('IS:', ''),
+                    date: today,
+                    status: { tested: false, brazed: false, expanded: false, crated: false, assembled: false },
+                    leaks: { header: 0, connection: 0, tube: 0, leg: 0, return: 0 }
+                };
+            }
+            updateModalUI();
+            document.getElementById('dashboardView').style.display = 'none';
+            document.getElementById('coilModal').style.display = 'block';
+        }
+
+        function closeCoilView() {
+            document.getElementById('coilModal').style.display = 'none';
+            document.getElementById('dashboardView').style.display = 'block';
+        }
+
+        function updateModalUI() {
+            document.getElementById('modalTitle').innerText = `${tempCoil.wo} / ${tempCoil.is}`;
+            ['tested', 'brazed', 'expanded', 'crated', 'assembled'].forEach(status => {
+                const el = document.getElementById(`status-${status}`);
+                if (tempCoil.status[status]) { el.classList.add('active'); } else { el.classList.remove('active'); }
+            });
+            ['header', 'connection', 'tube', 'leg', 'return'].forEach(type => {
+                document.getElementById(`leak-${type}`).innerText = tempCoil.leaks[type];
+            });
+        }
+
+        function toggleStatus(status) { tempCoil.status[status] = !tempCoil.status[status]; updateModalUI(); }
+        function updateLeak(type, amount) {
+            let newVal = tempCoil.leaks[type] + amount;
+            if (newVal >= 0) { tempCoil.leaks[type] = newVal; updateModalUI(); }
+        }
+
+        function saveCoilData() {
+            const index = currentCoils.findIndex(c => c.id === tempCoil.id && c.date === tempCoil.date);
+            if (index > -1) { currentCoils[index] = tempCoil; } else { currentCoils.push(tempCoil); }
+            localStorage.setItem('bac_coils', JSON.stringify(currentCoils));
+            closeCoilView();
+            renderDashboard();
+        }
+
+        // --- NEW: Delete Individual Coil ---
+        function deleteCoil() {
+            if (confirm(`Are you sure you want to delete Coil WO: ${tempCoil.wo} / IS: ${tempCoil.is}?`)) {
+                currentCoils = currentCoils.filter(c => !(c.id === tempCoil.id && c.date === tempCoil.date));
+                localStorage.setItem('bac_coils', JSON.stringify(currentCoils));
+                closeCoilView();
+                renderDashboard();
+            }
+        }
+
+        function clearTodayData() {
+            if (confirm("Are you sure you want to clear all of today's data? This cannot be undone. (Yesterday's data will remain safe)")) {
+                const today = new Date().toLocaleDateString();
+                currentCoils = currentCoils.filter(c => c.date !== today);
+                localStorage.setItem('bac_coils', JSON.stringify(currentCoils));
+                renderDashboard();
+            }
+        }
+
+        // --- BULLETPROOF SCANNER LOGIC ---
+        function startScanner() {
+            document.getElementById('reader').innerHTML = ''; 
+            document.getElementById('scannerModal').style.display = 'block';
+            
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                (decodedText, decodedResult) => {
+                    stopScanner();
+                    processScannedText(decodedText);
+                },
+                (errorMessage) => { /* ignore parse errors */ }
+            ).catch((err) => {
+                alert("Camera error: " + err + "\n\nMake sure no other apps are using the camera. If the issue persists, try closing and reopening your browser.");
+                stopScanner();
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    document.getElementById('scannerModal').style.display = 'none';
+                    html5QrCode = null; 
+                }).catch(err => {
+                    console.error("Failed to stop scanner", err);
+                    document.getElementById('scannerModal').style.display = 'none';
+                    html5QrCode = null;
+                });
+            } else {
+                document.getElementById('scannerModal').style.display = 'none';
+            }
+        }
+
+        function processScannedText(text) {
+            let wo = "UNKNOWN_WO";
+            let is = "UNKNOWN_IS";
+            const woMatch = text.match(/WO\s*(\d+)/i);
+            const isMatch = text.match(/IS\s*(\d+)/i);
+            if (woMatch) wo = woMatch[1];
+            if (isMatch) is = isMatch[1];
+            if (wo === "UNKNOWN_WO") { wo = text.replace(/[^a-zA-Z0-9]/g, '').substring(0, 15); }
+            let combinedId = `WO:${wo}-IS:${is}`;
+            openCoilView(combinedId, wo, is);
+        }
+
+        // Run app
+        init();
+    </script>
+</body>
+</html>
