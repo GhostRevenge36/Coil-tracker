@@ -88,52 +88,132 @@
             justify-content: space-between;
             align-items: center;
         }
+        
+        /* Dynamic Columns */
         .station-slots {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 8px;
             padding: 10px;
         }
-        .slot {
+
+        .slot-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .slot-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .slot-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-height: 80px;
+        }
+        
+        .slot-empty {
             background-color: #000;
             border: 2px dashed #444;
             border-radius: 6px;
-            padding: 15px;
-            text-align: center;
-            min-height: 100px;
             display: flex;
-            flex-direction: column;
-            justify-content: center;
             align-items: center;
+            justify-content: center;
             cursor: pointer;
-            position: relative;
-        }
-        .slot.occupied {
-            border: 2px solid var(--primary-color);
-            background-color: rgba(0, 123, 255, 0.1);
-        }
-        .slot-title {
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-bottom: 5px;
-            position: absolute;
-            top: 5px;
-            left: 10px;
+            height: 100%;
+            min-height: 80px;
         }
         .slot-empty-text {
             color: #555;
             font-weight: bold;
+            font-size: 16px;
         }
+
+        .coil-card {
+            background-color: rgba(0, 123, 255, 0.1);
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .coil-card.stacked {
+            background-color: #2a2a2a;
+            border-color: var(--warning-color);
+        }
+
         .coil-info {
             font-weight: bold;
-            font-size: 16px;
-            margin-top: 10px;
+            font-size: 13px;
+            line-height: 1.2;
         }
         .coil-operator {
+            font-size: 10px;
+            color: var(--warning-color);
+            margin-top: 3px;
+            font-style: italic;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .add-coil-btn {
+            background-color: #222;
+            border: 1px dashed #555;
+            color: #888;
+            text-align: center;
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+        .add-coil-btn:active { background-color: #333; }
+
+        /* Open / Stack Column */
+        .open-slot-container {
+            background-color: #000;
+            border: 2px dashed #444;
+            border-radius: 6px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-height: 80px;
+            cursor: pointer;
+        }
+
+        /* --- MINI MARKET STYLES --- */
+        .mini-market-section {
+            background-color: #111;
+            margin: 0 10px 10px 10px;
+            padding: 10px;
+            border-radius: 6px;
+            border: 2px solid var(--warning-color);
+        }
+        .mm-title {
             font-size: 12px;
             color: var(--warning-color);
-            margin-top: 4px;
-            font-style: italic;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .mini-market-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .mm-box {
+            background-color: #000;
+            border: 1px dashed #555;
+            border-radius: 4px;
+            padding: 5px;
         }
 
         /* Dashboard Styles */
@@ -318,23 +398,31 @@
         
         <div class="card">
             <h3>Location & Operator</h3>
-            <div class="input-group">
-                <select id="moveStationSelect">
-                    <option value="Assembly">Assembly</option>
-                    <option value="Expand">Expand</option>
-                    <option value="Braze">Braze</option>
-                    <option value="Test">Test</option>
-                    <option value="Crating">Crating (Floor)</option>
-                </select>
-                <select id="moveSlotSelect">
-                    <option value="1">Slot 1</option>
-                    <option value="2">Slot 2</option>
-                </select>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <div style="flex: 1;">
+                    <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px; display: block;">Area / Station</label>
+                    <select id="moveStationSelect" onchange="updateSlotDropdown()">
+                        <option value="Assembly">Assembly</option>
+                        <option value="Expand">Expand</option>
+                        <option value="Braze">Braze</option>
+                        <option value="Test">Test</option>
+                        <option value="Crating Floor">Crating Floor</option>
+                        <option value="Supermarket">Supermarket</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px; display: block;">Position</label>
+                    <select id="moveSlotSelect">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
             </div>
-            <button class="btn-warning" onclick="executeMove()" style="width: 100%; margin-bottom: 15px;">Move Coil to Station</button>
+            
+            <button class="btn-warning" onclick="executeMove()" style="width: 100%; margin-bottom: 15px;">Move Coil to Selected Spot</button>
             
             <label style="display:block; margin-bottom: 5px; color: var(--text-muted);">Operator Name / Notes (Optional)</label>
-            <input type="text" id="operatorNameInput" placeholder="e.g., John D., Fleet, Remake">
+            <input type="text" id="operatorNameInput" placeholder="e.g., John D., Stacked, Fleet">
         </div>
 
         <div class="card">
@@ -404,11 +492,18 @@
     </div>
 
     <script>
-        // --- State Management ---
-        const STATIONS = ['Assembly', 'Expand', 'Braze', 'Test', 'Crating'];
+        // --- Station Configuration ---
+        const STATION_CONFIG = {
+            'Assembly': { slots: [1, 2, 3], hasOpen: false, hasMiniMarket: false }, 
+            'Expand': { slots: [1, 2], hasOpen: true, hasMiniMarket: true, openLabel: 'Open Floor' },       
+            'Braze': { slots: [1, 2], hasOpen: false, hasMiniMarket: false },
+            'Test': { slots: [1, 2], hasOpen: false, hasMiniMarket: false },
+            'Crating Floor': { slots: [1, 2], hasOpen: false, hasMiniMarket: false },
+            'Supermarket': { slots: [1, 2], hasOpen: true, hasMiniMarket: false, openLabel: 'Extra Crates' } // Added open area for overflow
+        };
+
         let currentCoils = [];
         let html5QrCode = null;
-        let activeCoilId = null;
 
         let tempCoil = {
             id: "", wo: "", is: "", date: "",
@@ -451,43 +546,138 @@
             const container = document.getElementById('stationsContainer');
             container.innerHTML = '';
 
-            STATIONS.forEach(stationName => {
-                // Find coils in this station
-                const slot1Coil = todayCoils.find(c => c.station === stationName && c.slot === 1);
-                const slot2Coil = todayCoils.find(c => c.station === stationName && c.slot === 2);
-
+            for (const [stationName, config] of Object.entries(STATION_CONFIG)) {
+                const stationCoils = todayCoils.filter(c => c.station === stationName);
+                
                 let stationDiv = document.createElement('div');
                 stationDiv.className = 'station';
+
+                let colCount = config.slots.length + (config.hasOpen ? 1 : 0);
+                let slotsHTML = `<div class="station-slots" style="grid-template-columns: repeat(${colCount}, 1fr);">`;
+
+                config.slots.forEach(slotNum => {
+                    let label = stationName === 'Assembly' ? `Table ${slotNum}` : `Item ${slotNum}`;
+                    const slotCoils = stationCoils.filter(c => c.slot == slotNum);
+                    slotsHTML += buildFixedSlotHTML(stationName, slotNum, label, slotCoils);
+                });
+
+                if (config.hasOpen) {
+                    const openCoils = stationCoils.filter(c => c.slot === 'open');
+                    let openLabel = config.openLabel || 'Open Floor';
+                    slotsHTML += buildOpenSlotHTML(stationName, openCoils, openLabel);
+                }
+                slotsHTML += `</div>`;
+
+                let mmHTML = '';
+                if (config.hasMiniMarket) {
+                    const mm1Coils = stationCoils.filter(c => c.slot === 'mm1');
+                    const mm2Coils = stationCoils.filter(c => c.slot === 'mm2');
+                    
+                    mmHTML = `
+                        <div class="mini-market-section">
+                            <div class="mm-title">Mini Market</div>
+                            <div class="mini-market-grid">
+                                ${buildMiniMarketSlot(stationName, 'mm1', '1', mm1Coils)}
+                                ${buildMiniMarketSlot(stationName, 'mm2', '2', mm2Coils)}
+                            </div>
+                        </div>
+                    `;
+                }
+
                 stationDiv.innerHTML = `
                     <div class="station-header">
                         <span>${stationName}</span>
                     </div>
-                    <div class="station-slots">
-                        ${buildSlotHTML(stationName, 1, slot1Coil)}
-                        ${buildSlotHTML(stationName, 2, slot2Coil)}
-                    </div>
+                    ${slotsHTML}
+                    ${mmHTML}
                 `;
                 container.appendChild(stationDiv);
-            });
+            }
         }
 
-        function buildSlotHTML(stationName, slotNum, coil) {
-            if (coil) {
-                return `
-                    <div class="slot occupied" onclick="openCoilView('${coil.id}')">
-                        <div class="slot-title">Slot ${slotNum}</div>
-                        <div class="coil-info">WO: ${coil.wo}<br>IS: ${coil.is}</div>
-                        ${coil.operator ? `<div class="coil-operator">${coil.operator}</div>` : ''}
-                    </div>
-                `;
-            } else {
-                return `
-                    <div class="slot" onclick="promptNewCoilForSlot('${stationName}', ${slotNum})">
-                        <div class="slot-title">Slot ${slotNum}</div>
+        function buildFixedSlotHTML(stationName, slotNum, label, coils) {
+            let html = `<div class="slot-wrapper">`;
+            html += `<div class="slot-title">${label}</div>`;
+            
+            if (coils.length === 0) {
+                html += `
+                    <div class="slot-empty" onclick="promptNewCoilForSlot('${stationName}', '${slotNum}')">
                         <div class="slot-empty-text">+ Empty</div>
                     </div>
                 `;
+            } else {
+                html += `<div class="slot-list">`;
+                coils.forEach(coil => {
+                    html += `
+                        <div class="coil-card" onclick="openCoilView('${coil.id}')">
+                            <div class="coil-info">WO: ${coil.wo}<br>IS: ${coil.is}</div>
+                            ${coil.operator ? `<div class="coil-operator">${coil.operator}</div>` : ''}
+                        </div>
+                    `;
+                });
+                if (coils.length < 2) {
+                    html += `
+                        <div class="add-coil-btn" onclick="promptNewCoilForSlot('${stationName}', '${slotNum}')">
+                            + Add 2nd
+                        </div>
+                    `;
+                }
+                html += `</div>`;
             }
+            html += `</div>`;
+            return html;
+        }
+
+        function buildOpenSlotHTML(stationName, openCoils, label) {
+            let html = `
+                <div class="slot-wrapper">
+                    <div class="slot-title">${label}</div>
+                    <div class="open-slot-container" onclick="promptNewCoilForSlot('${stationName}', 'open')">
+            `;
+            if (openCoils.length === 0) {
+                html += `<div class="slot-empty-text" style="text-align:center;">+</div>`;
+            } else {
+                openCoils.forEach(coil => {
+                    html += `
+                        <div class="coil-card stacked" onclick="event.stopPropagation(); openCoilView('${coil.id}')">
+                            <div class="coil-info">WO: ${coil.wo}<br>IS: ${coil.is}</div>
+                            ${coil.operator ? `<div class="coil-operator">${coil.operator}</div>` : ''}
+                        </div>
+                    `;
+                });
+                html += `<div class="add-coil-btn" style="margin-top: 5px;">+ Add More</div>`;
+            }
+            html += `</div></div>`;
+            return html;
+        }
+
+        function buildMiniMarketSlot(stationName, slotId, label, coils) {
+            let html = `<div class="mm-box">`;
+            html += `<div class="slot-title">${label}</div>`;
+            
+            if (coils.length === 0) {
+                html += `
+                    <div class="slot-empty" style="min-height: 50px;" onclick="promptNewCoilForSlot('${stationName}', '${slotId}')">
+                        <div class="slot-empty-text">+</div>
+                    </div>
+                `;
+            } else {
+                html += `<div class="slot-list">`;
+                coils.forEach(coil => {
+                    html += `
+                        <div class="coil-card" style="padding: 5px;" onclick="openCoilView('${coil.id}')">
+                            <div class="coil-info" style="font-size: 11px;">WO: ${coil.wo}<br>IS: ${coil.is}</div>
+                            ${coil.operator ? `<div class="coil-operator" style="font-size: 9px;">${coil.operator}</div>` : ''}
+                        </div>
+                    `;
+                });
+                if (coils.length < 2) {
+                    html += `<div class="add-coil-btn" style="padding: 4px; font-size: 10px;" onclick="promptNewCoilForSlot('${stationName}', '${slotId}')">+ Add 2nd</div>`;
+                }
+                html += `</div>`;
+            }
+            html += `</div>`;
+            return html;
         }
 
         function renderDashboard() {
@@ -526,12 +716,21 @@
 
         // --- Adding Coils ---
         function promptNewCoilForSlot(station, slot) {
-            // Set the target destination for the scanner/manual entry
+            if (slot !== 'open') {
+                const today = new Date().toLocaleDateString();
+                const currentCount = currentCoils.filter(c => c.date === today && c.station === station && c.slot == slot).length;
+                if (currentCount >= 2) {
+                    alert(`This spot is already full (max 2 coils).`);
+                    return;
+                }
+            }
+
             window.targetStation = station;
             window.targetSlot = slot;
             
-            // Default to opening manual entry for now, or prompt them to scan
-            let choice = confirm(`Add a coil to ${station} (Slot ${slot}).\n\nPress OK to Scan QR Code, or Cancel to type it in manually.`);
+            let slotName = slot === 'open' ? 'Extra/Open' : (slot === 'mm1' ? 'Mini Market 1' : (slot === 'mm2' ? 'Mini Market 2' : `Spot ${slot}`));
+            
+            let choice = confirm(`Add a coil to ${station} (${slotName}).\n\nPress OK to Scan QR Code, or Cancel to type it in manually.`);
             if (choice) {
                 startScanner();
             } else {
@@ -548,7 +747,6 @@
             let is = document.getElementById('isInput').value.trim().toUpperCase();
             if (!wo) { alert("Please enter a WO number."); return; }
             
-            // Manual entry defaults to Assembly Slot 1 (or next available)
             createCoil(`WO:${wo}-IS:${is}`, wo, is, "Assembly", 1);
             document.getElementById('woInput').value = '';
             document.getElementById('isInput').value = '';
@@ -557,20 +755,17 @@
         function createCoil(id, wo, is, station, slot) {
             const today = new Date().toLocaleDateString();
             
-            // Check if it already exists today
             if (currentCoils.find(c => c.id === id && c.date === today)) {
                 alert("This coil has already been scanned today.");
                 return;
             }
 
-            // Collision check
-            const existingInSlot = currentCoils.find(c => c.date === today && c.station === station && c.slot === slot);
-            if (existingInSlot) {
-                if(!confirm(`Warning: ${station} Slot ${slot} is already occupied by WO: ${existingInSlot.wo}.\n\nDo you want to replace it? (The old coil will be removed from the line).`)) {
+            if (slot !== 'open') {
+                const currentCount = currentCoils.filter(c => c.date === today && c.station === station && c.slot == slot).length;
+                if (currentCount >= 2) {
+                    alert(`Warning: This spot is full. Maximum is 2.`);
                     return;
                 }
-                // Remove existing
-                currentCoils = currentCoils.filter(c => !(c.id === existingInSlot.id && c.date === today));
             }
 
             tempCoil = {
@@ -580,15 +775,21 @@
                 leaks: { header: 0, connection: 0, tube: 0, leg: 0, return: 0 }
             };
             
+            // Auto-Crate Logic on Creation
+            if (station === 'Supermarket') {
+                tempCoil.status.crated = true;
+            } else if (station === 'Crating Floor') {
+                tempCoil.status.crated = false;
+            }
+
             currentCoils.push(tempCoil);
             localStorage.setItem('bac_coils', JSON.stringify(currentCoils));
             renderApp();
-            openCoilView(id); // Open it immediately so they can add names/leaks
+            openCoilView(id);
         }
 
         // --- Editing Coils ---
         function openCoilView(id) {
-            activeCoilId = id;
             const today = new Date().toLocaleDateString();
             const existingCoil = currentCoils.find(c => c.id === id && c.date === today);
             if (!existingCoil) return;
@@ -597,8 +798,13 @@
 
             document.getElementById('modalTitle').innerText = `${tempCoil.wo} / ${tempCoil.is}`;
             document.getElementById('operatorNameInput').value = tempCoil.operator || '';
+            
             document.getElementById('moveStationSelect').value = tempCoil.station;
-            document.getElementById('moveSlotSelect').value = tempCoil.slot;
+            
+            updateSlotDropdown();
+
+            let slotSelect = document.getElementById('moveSlotSelect');
+            slotSelect.value = tempCoil.slot.toString();
 
             ['tested', 'brazed', 'expanded', 'crated', 'assembled'].forEach(status => {
                 const el = document.getElementById(`status-${status}`);
@@ -611,9 +817,44 @@
             document.getElementById('coilModal').style.display = 'block';
         }
 
+        function updateSlotDropdown() {
+            const station = document.getElementById('moveStationSelect').value;
+            const slotSelect = document.getElementById('moveSlotSelect');
+            slotSelect.innerHTML = '';
+
+            const config = STATION_CONFIG[station];
+            
+            config.slots.forEach(slotNum => {
+                let label = station === 'Assembly' ? `Table ${slotNum}` : `Item ${slotNum}`;
+                let option = document.createElement('option');
+                option.value = slotNum;
+                option.innerText = label;
+                slotSelect.appendChild(option);
+            });
+
+            if (config.hasOpen) {
+                let option = document.createElement('option');
+                option.value = 'open';
+                option.innerText = config.openLabel || 'Open Floor';
+                slotSelect.appendChild(option);
+            }
+
+            if (config.hasMiniMarket) {
+                let opt1 = document.createElement('option');
+                opt1.value = 'mm1';
+                opt1.innerText = 'Mini Market 1';
+                slotSelect.appendChild(opt1);
+                
+                let opt2 = document.createElement('option');
+                opt2.value = 'mm2';
+                opt2.innerText = 'Mini Market 2';
+                slotSelect.appendChild(opt2);
+            }
+        }
+
         function closeCoilView() {
             document.getElementById('coilModal').style.display = 'none';
-            renderApp(); // Refresh line and totals
+            renderApp();
         }
 
         function toggleStatus(status) { tempCoil.status[status] = !tempCoil.status[status]; 
@@ -637,24 +878,28 @@
         // --- Moving Coils ---
         function executeMove() {
             const targetStation = document.getElementById('moveStationSelect').value;
-            const targetSlot = parseInt(document.getElementById('moveSlotSelect').value);
+            const targetSlot = document.getElementById('moveSlotSelect').value;
             const today = new Date().toLocaleDateString();
 
-            // Collision Check
-            const existingInSlot = currentCoils.find(c => c.date === today && c.station === targetStation && c.slot === targetSlot && c.id !== tempCoil.id);
-            
-            if (existingInSlot) {
-                if(!confirm(`Warning: ${targetStation} Slot ${targetSlot} is occupied by WO: ${existingInSlot.wo}.\n\nDo you want to replace it?`)) {
+            if (targetSlot !== 'open') {
+                const currentCount = currentCoils.filter(c => c.date === today && c.station === targetStation && c.slot == targetSlot && c.id !== tempCoil.id).length;
+                if (currentCount >= 2) {
+                    alert(`Warning: This spot is full (max 2). Cannot move here.`);
                     return;
                 }
-                // Remove the displaced coil
-                currentCoils = currentCoils.filter(c => !(c.id === existingInSlot.id && c.date === today));
             }
 
             tempCoil.station = targetStation;
-            tempCoil.slot = targetSlot;
-            tempCoil.operator = document.getElementById('operatorNameInput').value; // grab latest name
+            tempCoil.slot = targetSlot; 
+            tempCoil.operator = document.getElementById('operatorNameInput').value; 
             
+            if (targetStation === 'Supermarket') {
+                tempCoil.status.crated = true;
+            } 
+            else if (targetStation === 'Crating Floor') {
+                tempCoil.status.crated = false;
+            }
+
             const index = currentCoils.findIndex(c => c.id === tempCoil.id && c.date === tempCoil.date);
             if (index > -1) { currentCoils[index] = tempCoil; }
             
@@ -696,11 +941,10 @@
                 if (wo === "UNKNOWN_WO") { wo = decodedText.replace(/[^a-zA-Z0-9]/g, '').substring(0, 15); }
                 
                 let targetStation = window.targetStation || "Assembly";
-                let targetSlot = window.targetSlot || 1;
+                let targetSlot = window.targetSlot || 1; 
                 
                 createCoil(`WO:${wo}-IS:${is}`, wo, is, targetStation, targetSlot);
                 
-                // reset targets
                 window.targetStation = null;
                 window.targetSlot = null;
             }).catch((err) => {
